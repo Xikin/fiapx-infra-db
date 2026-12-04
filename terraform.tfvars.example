@@ -1,0 +1,17 @@
+region      = "us-east-1"
+project     = "fiapx"
+environment = "prod"
+
+engine_version = "16"
+instance_class = "db.t3.micro"
+
+allocated_storage     = 20
+max_allocated_storage = 50
+
+db_name     = "fiapx_videos"
+db_username = "fiapx"
+
+backup_retention_period = 7
+
+multi_az            = false
+deletion_protection = false
