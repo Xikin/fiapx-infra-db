@@ -33,7 +33,8 @@ flowchart LR
   security group dos nós do EKS. O banco não tem regra de saída.
 - **TLS nas duas pontas:** `rds.force_ssl = 1` faz o servidor recusar conexão sem TLS, e a
   `DATABASE_URL` publicada já leva `sslmode=require`, que é o que a Video API exige em produção.
-- **Senha:** gerada pelo Terraform e guardada só no SSM como `SecureString`, nunca no código ou no log.
+- **Senha:** gerada pelo Terraform e publicada no SSM como `SecureString`, nunca no código ou no log.
+  Ela também fica em texto claro no state: o bucket do state precisa de acesso restrito.
 
 ## Contrato com os outros repositórios (SSM)
 
@@ -52,7 +53,7 @@ Nenhuma stack lê o state da outra: o acoplamento é só esse contrato, visível
 | --- | --- |
 | `db.t3.micro`, 20 GB gp3 | Cabem no free tier |
 | `multi_az` e `deletion_protection` desligados (variáveis) | Dobrariam o custo e travariam o destroy, que no lab é rotina |
-| `skip_final_snapshot` | O banco é recriado a cada sessão do lab |
+| `skip_final_snapshot` | O banco é recriado a cada sessão do lab. Atenção: o destroy apaga também os backups automáticos, sem volta |
 | Chaves gerenciadas pela AWS (RDS, SSM) | A LabRole não administra KMS |
 | Sem Enhanced Monitoring nem autenticação IAM | Exigem criar roles, o que a LabRole não permite |
 | SSM em vez de Secrets Manager | Gratuito; rotação automática não é necessária no desafio |
@@ -72,13 +73,15 @@ terraform init \
 terraform apply
 ```
 
+Testes das validações, sem AWS: `terraform init -backend=false && terraform test`.
+
 Ordem dos deploys: `fiapx-infra-k8s` → `fiapx-infra-db` → `fiapx-video-api` e `fiapx-video-processor` → `fiapx-auth-lambda`.
 
 ## CI/CD
 
 | Workflow | Quando | O que faz |
 | --- | --- | --- |
-| `ci.yml` | PR e push em `main` | `terraform fmt`, `validate`, Checkov e gitleaks; não precisa de AWS |
+| `ci.yml` | PR e push em `main` | `terraform fmt`, `validate`, `test`, Checkov e gitleaks; não precisa de AWS |
 | `deploy.yml` | Merge em `main` ou manual (com opção de destroy) | `terraform apply` em prod; pulado com aviso se os secrets do lab não estiverem cadastrados |
 
 Secrets do repositório: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`

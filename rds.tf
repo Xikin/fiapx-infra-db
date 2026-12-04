@@ -7,12 +7,13 @@ resource "random_password" "master" {
 resource "aws_db_subnet_group" "this" {
   name        = "${local.name}-db-subnets"
   description = "Subnets privadas da VPC do FIAP X"
-  subnet_ids  = split(",", data.aws_ssm_parameter.private_subnet_ids.value)
+  subnet_ids  = [for s in split(",", data.aws_ssm_parameter.private_subnet_ids.value) : trimspace(s)]
 }
 
 resource "aws_db_parameter_group" "this" {
-  name        = "${local.name}-pg16"
-  family      = "postgres16"
+  # name_prefix: com create_before_destroy, um nome fixo colide com o grupo antigo na troca.
+  name_prefix = "${local.name}-pg${var.engine_version}-"
+  family      = "postgres${var.engine_version}"
   description = "PostgreSQL do FIAP X"
 
   # Recusa conexão sem TLS no servidor, além da checagem da própria API.
@@ -29,6 +30,12 @@ resource "aws_db_parameter_group" "this" {
   parameter {
     name  = "log_connections"
     value = "1"
+  }
+
+  # O padrão (-1) grava os valores dos binds (e-mails, ids) no log das queries lentas.
+  parameter {
+    name  = "log_parameter_max_length"
+    value = "0"
   }
 
   lifecycle {

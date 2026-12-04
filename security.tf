@@ -15,11 +15,5 @@ resource "aws_vpc_security_group_ingress_rule" "from_eks_nodes" {
   ip_protocol                  = "tcp"
 }
 
-# Regra explícita para o SG não herdar o "permitir tudo" de saída.
-resource "aws_vpc_security_group_egress_rule" "database_none" {
-  security_group_id = aws_security_group.database.id
-  description       = "Sem trafego de saida iniciado pelo banco"
-
-  cidr_ipv4   = "127.0.0.1/32"
-  ip_protocol = "-1"
-}
+# Sem regra de saída de propósito: o provider remove o "permitir tudo" padrão ao criar o SG,
+# e as respostas às conexões de entrada saem mesmo assim (SG é stateful).

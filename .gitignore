@@ -19,4 +19,5 @@ terraform.rc
 .env
 .DS_Store
 
-tfplan
+# Plans levam os segredos em texto claro.
+*tfplan*
